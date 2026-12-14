@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Lumina — Nordic AI & Vision</title>
+  <style>
+    :root {
+      --bg: #040812;
+      --card: rgba(12, 22, 42, 0.72);
+      --border: rgba(56, 189, 248, 0.28);
+      --ice: #38bdf8;
+      --aurora: #2dd4bf;
+      --neon: #a855f7;
+      --text: #f0f9ff;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: radial-gradient(circle at 15% 10%, rgba(45, 212, 191, 0.14), transparent 45%),
+                  radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.16), transparent 50%),
+                  radial-gradient(circle at 50% 90%, rgba(56, 189, 248, 0.12), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding: 16px;
+      user-select: none;
+    }
+    .snow {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image: radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,0.45), transparent),
+                        radial-gradient(2px 2px at 140px 90px, rgba(56,189,248,0.4), transparent),
+                        radial-gradient(1.5px 1.5px at 260px 180px, rgba(255,255,255,0.35), transparent);
+      background-size: 320px 320px;
+      animation: snowfall 18s linear infinite;
+    }
+    @keyframes snowfall { from { background-position: 0 0; } to { background-position: 160px 640px; } }
+    .wrap { position: relative; z-index: 1; max-width: 540px; margin: 0 auto; }
+    .header { text-align: center; padding: 14px 0 20px; }
+    .logo {
+      font-size: 28px; font-weight: 800; letter-spacing: 1.5px;
+      background: linear-gradient(90deg, #bae6fd, #38bdf8, #2dd4bf, #c084fc);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+    }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 4px; letter-spacing: 0.6px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      margin-bottom: 16px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+    select, input[type="text"], textarea {
+      width: 100%; background: rgba(6, 12, 26, 0.85); color: var(--text);
+      border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 14px;
+      padding: 12px 14px; font-size: 15px; outline: none;
+    }
+    select:focus, input[type="text"]:focus, textarea:focus { border-color: var(--ice); box-shadow: 0 0 14px rgba(56, 189, 248, 0.25); }
+    textarea { min-height: 104px; resize: vertical; user-select: text; }
+    .swap-btn {
+      background: rgba(56, 189, 248, 0.14); border: 1px solid var(--border);
+      color: var(--ice); border-radius: 12px; padding: 10px 12px; font-size: 16px; cursor: pointer;
+    }
+    /* Зимові неонові кнопки з гірляндами */
+    .garland-btn {
+      position: relative; width: 100%; border: none; border-radius: 16px;
+      padding: 14px 18px; font-size: 16px; font-weight: 700; color: #fff; cursor: pointer;
+      background: linear-gradient(135deg, #0284c7, #0d9488, #7c3aed);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+      overflow: visible; transition: transform 0.15s;
+    }
+    .garland-btn:active { transform: scale(0.98); }
+    .garland-lights {
+      position: absolute; top: -5px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; pointer-events: none;
+    }
+    .bulb {
+      width: 7px; height: 7px; border-radius: 50%;
+      animation: twinkle 1.6s infinite alternate;
+    }
+    .bulb:nth-child(4n+1) { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #fde047; box-shadow: 0 0 8px #fde047; animation-delay: 0.4s; }
+    .bulb:nth-child(4n+3) { background: #2dd4bf; box-shadow: 0 0 8px #2dd4bf; animation-delay: 0.8s; }
+    .bulb:nth-child(4n+4) { background: #e879f9; box-shadow: 0 0 8px #e879f9; animation-delay: 1.2s; }
+    @keyframes twinkle { 0% { opacity: 0.35; transform: scale(0.85); } 100% { opacity: 1; transform: scale(1.2); } }
+
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .sec-btn {
+      position: relative; background: rgba(15, 28, 54, 0.85); border: 1px solid var(--border);
+      color: #e0f2fe; border-radius: 15px; padding: 13px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .out-box {
+      margin-top: 14px; background: rgba(4, 9, 20, 0.78); border: 1px solid rgba(45, 212, 191, 0.25);
+      border-radius: 16px; padding: 14px; min-height: 64px; font-size: 15px; line-height: 1.55;
+      white-space: pre-wrap; user-select: text;
+    }
+    /* Модальні вікна */
+    .modal {
+      position: fixed; inset: 0; background: rgba(3, 7, 16, 0.96); backdrop-filter: blur(16px);
+      z-index: 9999; display: none; flex-direction: column; padding: 16px; overflow-y: auto;
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .close-btn {
+      background: rgba(244, 63, 94, 0.18); border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fda4af; border-radius: 12px; padding: 8px 14px; font-weight: 700; cursor: pointer;
+    }
+    #canvasWrap {
+      display: none; border-radius: 16px; overflow: hidden; border: 1px solid var(--ice);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.2); touch-action: none; margin-bottom: 10px;
+    }
+    canvas { width: 100%; display: block; }
+    .hint { font-size: 12px; color: var(--aurora); text-align: center; margin-bottom: 8px; }
+    .cam-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-answer { background: linear-gradient(135deg, #059669, #0d9488); color: #fff; border: none; border-radius: 14px; padding: 13px; font-weight: 700; cursor: pointer; }
+    .btn-explain { background: linear-gradient(135deg, #0284c7, #7c3aed); color: #fff; border: none; border-radius: 14px; padding: 13px; font-weight: 700; cursor: pointer; }
+    .chat-log { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; max-height: 44vh; overflow-y: auto; }
+    .msg { padding: 12px 14px; border-radius: 16px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; user-select: text; }
+    .msg.user { background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.35); align-self: flex-end; max-width: 85%; }
+    .msg.ai { background: rgba(15, 25, 48, 0.9); border: 1px solid rgba(45, 212, 191, 0.25); align-self: flex-start; width: 100%; }
+    /* Екран входу */
+    #lockScreen {
+      position: fixed; inset: 0; background: var(--bg); z-index: 10000;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .lock-card {
+      width: 100%; max-width: 400px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 26px; padding: 28px 22px; text-align: center; backdrop-filter: blur(20px);
+      box-shadow: 0 0 50px rgba(56, 189, 248, 0.2);
+    }
+    .badge-vip {
+      display: inline-block; font-size: 11px; padding: 4px 10px; border-radius: 99px;
+      background: rgba(45, 212, 191, 0.15); border: 1px solid var(--aurora); color: var(--aurora); margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="snow"></div>
+
+  <!-- Екран активації ключа -->
+  <div id="lockScreen">
+    <div class="lock-card">
+      <div class="badge-vip">❄️ NORDIC EDITION</div>
+      <div class="logo" style="font-size:32px; margin-bottom:6px;">LUMINA</div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:20px;">Введіть персональний ключ доступу для активації</p>
+      <input type="text" id="keyInput" placeholder="LUMI-XXXX-XXXX" style="text-align:center; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:14px;" />
+      <button class="garland-btn" onclick="activateKey()">
+        <span class="garland-lights"><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span></span>
+        ❄️ Активувати Lumina
+      </button>
+      <p id="lockErr" style="color:#fda4af; font-size:13px; margin-top:12px;"></p>
+    </div>
+  </div>
+
+  <!-- Основний інтерфейс -->
+  <div class="wrap" id="mainApp" style="display:none;">
+    <div class="header">
+      <div class="logo">❄️ LUMINA</div>
+      <div class="sub" id="userBadge">Nordic AI Translator & Vision</div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <select id="srcLang"></select>
+        <button class="swap-btn" onclick="swapLangs()">⇄</button>
+        <select id="dstLang"></select>
+      </div>
+      <textarea id="srcText" placeholder="Введіть текст для перекладу..."></textarea>
+      <div style="margin-top:12px;">
+        <button class="garland-btn" onclick="doTranslate()">
+          <span class="garland-lights"><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span></span>
+          ✨ Перекласти
+        </button>
+      </div>
+      <div class="btn-grid">
+        <button class="sec-btn" onclick="openCameraModal()">
+          <span class="garland-lights"><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span></span>
+          📷 Фото завдання
+        </button>
+        <button class="sec-btn" onclick="copyOut()">📋 Копіювати</button>
+      </div>
+      <div class="out-box" id="outText">Тут з'явиться переклад...</div>
+    </div>
+  </div>
+
+  <!-- Вікно камери -->
+  <div class="modal" id="camModal">
+    <div class="modal-top">
+      <span style="font-weight:700; color:var(--ice);">📷 Lumina Vision</span>
+      <button class="close-btn" onclick="closeModal('camModal')">✕ Закрити</button>
+    </div>
+    <input type="file" id="photoInput" accept="image/*" style="display:none;" onchange="loadPhoto(event)" />
+    <button class="garland-btn" style="margin-bottom:12px;" onclick="document.getElementById('photoInput').click()">
+      <span class="garland-lights"><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span></span>
+      📸 Зробити або вибрати фото
+    </button>
+    <div class="hint" id="cropHint" style="display:none;">💡 Натисніть 2 рази або обведіть завдання пальцем</div>
+    <div id="canvasWrap"><canvas id="photoCanvas"></canvas></div>
+
+    <div id="camBtnsWrap" style="display:none; margin-top:6px;">
+      <label style="display:flex; align-items:center; gap:10px; background:rgba(56,189,248,0.12); border:1px solid var(--border); padding:10px 14px; border-radius:14px; margin-bottom:10px; cursor:pointer; font-size:14px; color:#e0f2fe;">
+        <input type="checkbox" id="eli5Check" style="width:18px; height:18px; accent-color:#2dd4bf;" />
+        <span>👶 Роз'ясни як дитині (крок за кроком)</span>
+      </label>
+      <div class="cam-controls">
+        <button class="btn-answer" onclick="solvePhoto('answer')">✅ Відповідь</button>
+        <button class="btn-explain" onclick="solvePhoto('explain')">🧠 Роз'яснення</button>
+      </div>
+    </div>
+
+    <div class="chat-log" id="photoChatLog"></div>
+    <div class="row" id="photoFollowRow" style="display:none; margin-top:10px;">
+      <input type="text" id="photoFollowInput" placeholder="Уточнити по завданню..." />
+      <button class="swap-btn" onclick="sendPhotoFollowup()">➤</button>
+    </div>
+  </div>
+
+  <!-- Секретний AI Core (довге натискання на фон) -->
+  <div class="modal" id="coreModal">
+    <div class="modal-top">
+      <span style="font-weight:700; color:var(--aurora);">🌌 Lumina AI Core</span>
+      <button class="close-btn" onclick="closeModal('coreModal')">✕ Закрити</button>
+    </div>
+    <div class="chat-log" id="coreChatLog" style="flex:1; max-height:none;"></div>
+    <div class="row" style="margin-top:10px;">
+      <input type="text" id="coreInput" placeholder="Запитайте що завгодно..." />
+      <button class="swap-btn" onclick="sendCoreMsg()">➤</button>
+    </div>
+  </div>
+
+  <script>
+    const SB_URL = 'https://supabase.co';
+    const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlibWNxZW1ndGFkeXV0b2Z6d3hrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNTg4NTIsImV4cCI6MjExMjYzNDg1Mn0.nMQf1tm1pgoMTHBv05N7xXd6DOqVKhFqqXik2wICc7w';
+    const GEMINI_KEY = 'AQ.Ab8RN6ISMnhGPeaIxx_-1a_JW61yYJAWBXGuVda1u5hJK7BLcg';
+    const TG_TOKEN = '8645829677:AAEmXFQQ3zunHwxb_HYu9-kj4IA1wjNqmBs';
+    const TG_CHAT = '6732831114';
+
+    const sbHeaders = { 'apikey': SB_ANON, 'Authorization': 'Bearer ' + SB_ANON, 'Content-Type': 'application/json' };
+
+    function getDeviceId() {
+      let id = localStorage.getItem('lumina_dev_id');
+      if (!id) {
+        id = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+        localStorage.setItem('lumina_dev_id', id);
+      }
+      return id;
+    }
+
+    async function notifyTg(text) {
+      try {
+        await fetch('https://telegram.org' + TG_TOKEN + '/sendMessage', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: TG_CHAT, text })
+        });
+      } catch (e) {}
+    }
+
+    async function checkLicense(key, isAuto) {
+      const devId = getDeviceId();
+      const clean = key.trim().toUpperCase();
+      const res = await fetch(SB_URL + '/rest/v1/licenses?license_key=eq.' + encodeURIComponent(clean) + '&select=*', { headers: sbHeaders });
+      if (!res.ok) throw new Error('Помилка з\'єднання з базою');
+      const rows = await res.json();
+      if (!rows.length) {
+        if (!isAuto) notifyTg('⚠️ Невдала спроба входу в Lumina\n🔑 Ключ: ' + clean + '\n📱 Пристрій: ' + devId);
+        throw new Error('Невірний ключ доступу');
+      }
+      const lic = rows[0];
+      if (!lic.is_active) throw new Error('Цей ключ заблоковано');
+      const isFriend = lic.note === 'friend' || clean.includes('FRIEND');
+
+      if (!lic.device_id) {
+        await fetch(SB_URL + '/rest/v1/licenses?id=eq.' + lic.id, {
+          method: 'PATCH',
+          headers: sbHeaders,
+          body: JSON.stringify({ device_id: devId, activated_at: new Date().toISOString() })
+        });
+        notifyTg((isFriend ? '👑 VIP-друг активував Lumina!' : '❄️ Новий покупець активував Lumina!') + '\n🔑 Ключ: ' + clean + '\n📱 Пристрій: ' + devId);
+      } else if (lic.device_id !== devId && !isFriend) {
+        notifyTg('🚫 Спроба входу з чужого телефону!\n🔑 Ключ: ' + clean + '\n📱 Чужий ID: ' + devId);
+        throw new Error('Ключ вже прив\'язаний до іншого пристрою');
+      } else if (!isAuto) {
+        notifyTg((isFriend ? '👑 Вхід VIP-друга' : '✅ Повторний вхід покупця') + '\n🔑 Ключ: ' + clean + '\n📱 Пристрій: ' + devId);
+      }
+
+      localStorage.setItem('lumina_key', clean);
+      document.getElementById('lockScreen').style.display = 'none';
+      document.getElementById('mainApp').style.display = 'block';
+      if (isFriend) document.getElementById('userBadge').textContent = '👑 VIP Friend Access • Nordic Edition';
+    }
+
+    async function activateKey() {
+      const key = document.getElementById('keyInput').value;
+      const err = document.getElementById('lockErr');
+      if (!key.trim()) { err.textContent = 'Введіть ключ!'; return; }
+      err.textContent = '⏳ Перевіряю...';
+      try {
+        await checkLicense(key, false);
+      } catch (e) {
+        err.textContent = '❌ ' + e.message;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initLangs();
+      const saved = localStorage.getItem('lumina_key');
+      if (saved) checkLicense(saved, true).catch(() => {});
+    });
+
+    const LANGS = [
+      ['fi', '🇫🇮 Фінська (Suomi)'],
+      ['uk', '🇺🇦 Українська'],
+      ['en', '🇬🇧 Англійська'],
+      ['sv', '🇸🇪 Шведська'],
+      ['de', '🇩🇪 Німецька'],
+      ['pl', '🇵🇱 Польська'],
+      ['es', '🇪🇸 Іспанська'],
+      ['fr', '🇫🇷 Французька']
+    ];
+
+    function initLangs() {
+      const s = document.getElementById('srcLang');
+      const d = document.getElementById('dstLang');
+      LANGS.forEach(([c, n]) => {
+        s.add(new Option(n, c));
+        d.add(new Option(n, c));
+      });
+      s.value = 'fi';
+      d.value = 'uk';
+    }
+
+    function swapLangs() {
+      const s = document.getElementById('srcLang');
+      const d = document.getElementById('dstLang');
+      [s.value, d.value] = [d.value, s.value];
+    }
+
+    async function askGemini(contents, systemInstruction) {
+      const payload = { contents };
+      if (systemInstruction) payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+      const url = 'https://' + 'googleapis.com' + '/v1beta/models/gemini-2.5-flash:generateContent?key=' + GEMINI_KEY;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error?.message || 'Помилка ШІ');
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || 'Немає відповіді';
+    }
+
+    async function doTranslate() {
+      const txt = document.getElementById('srcText').value.trim();
+      if (!txt) return;
+      const out = document.getElementById('outText');
+      out.textContent = '❄️ Перекладаю...';
+      const sName = document.getElementById('srcLang').selectedOptions[0].text;
+      const dName = document.getElementById('dstLang').selectedOptions[0].text;
+      try {
+        const reply = await askGemini([{
+          role: 'user',
+          parts: [{ text: 'Переклади з мови "' + sName + '" на мову "' + dName + '". Видай лише точний природний переклад без зайвих пояснень:\n\n' + txt }]
+        }]);
+        out.textContent = reply;
+      } catch (e) {
+        out.textContent = '❌ ' + e.message;
+      }
+    }
+
+    function copyOut() {
+      navigator.clipboard.writeText(document.getElementById('outText').textContent);
+    }
+
+    function openCameraModal() { document.getElementById('camModal').style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    let pressTimer;
+    document.body.addEventListener('touchstart', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT') return;
+      pressTimer = setTimeout(() => { document.getElementById('coreModal').style.display = 'flex'; }, 900);
+    });
+    document.body.addEventListener('touchend', () => clearTimeout(pressTimer));
+
+    let coreHistory = [];
+    async function sendCoreMsg() {
+      const inp = document.getElementById('coreInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      appendMsg('coreChatLog', text, 'user');
+      coreHistory.push({ role: 'user', parts: [{ text }] });
+      const load = appendMsg('coreChatLog', '❄️ Думаю...', 'ai');
+      try {
+        const reply = await askGemini(coreHistory, 'Ти — розумний асистент Lumina AI Core. Відповідай чітко, дружньо та по суті.');
+        load.textContent = reply;
+        coreHistory.push({ role: 'model', parts: [{ text: reply }] });
+      } catch (e) {
+        load.textContent = '❌ ' + e.message;
+      }
+    }
+
+    const canvas = document.getElementById('photoCanvas');
+    const ctx = canvas.getContext('2d');
+    let loadedImg = null, cropRect = null, isDragging = false, startX = 0, startY = 0, lastTap = 0, pho
