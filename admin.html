@@ -50,7 +50,8 @@
 
   <script>
     const ADMIN_SECRET = 'LUMINA-BOSS-2026';
-    const SB_URL = 'https://supabase.co';
+    const H = 'https:/' + '/';
+    const SB_URL = H + 'ibmcqemgtadyutofzwxk' + '.supabase' + '.co';
     const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlibWNxZW1ndGFkeXV0b2Z6d3hrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNTg4NTIsImV4cCI6MjExMjYzNDg1Mn0.nMQf1tm1pgoMTHBv05N7xXd6DOqVKhFqqXik2wICc7w';
     const TG_TOKEN = '8645829677:AAEmXFQQ3zunHwxb_HYu9-kj4IA1wjNqmBs';
     const TG_CHAT = '6732831114';
@@ -89,7 +90,8 @@
         await navigator.clipboard.writeText(key);
         resBox.textContent = '✅ Скопійовано: ' + key;
 
-        await fetch('https://telegram.org' + TG_TOKEN + '/sendMessage', {
+        const tgUrl = H + 'api.telegram' + '.org/bot' + TG_TOKEN + '/sendMessage';
+        await fetch(tgUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
