@@ -377,6 +377,9 @@
       div.className = 'msg ' + role; div.textContent = text; box.appendChild(div); box.scrollTop = box.scrollHeight;
       return div;
     }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+    
   </script>
 </body>
 </html>
+
