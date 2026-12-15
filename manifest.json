@@ -1,18 +1,20 @@
 {
-  "id": "/Lumina/",
   "name": "Lumina — Nordic AI & Vision",
   "short_name": "Lumina",
-  "start_url": "/Lumina/index.html",
-  "scope": "/Lumina/",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#040812",
   "theme_color": "#040812",
   "icons": [
     {
-      "src": "/Lumina/image_3c83b198.jpg",
+      "src": "./image_3c83b198.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "./image_3c83b198.jpg",
       "sizes": "512x512",
-      "type": "image/jpeg",
-      "purpose": "any"
+      "type": "image/jpeg"
     }
   ]
 }
