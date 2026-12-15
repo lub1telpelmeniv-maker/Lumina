@@ -140,7 +140,7 @@
       <div class="badge-vip">❄️ NORDIC EDITION</div>
       <div class="logo" style="font-size:32px; margin-bottom:6px;">LUMINA</div>
       <p style="font-size:13px; color:var(--muted); margin-bottom:20px;">Введіть персональний ключ доступу для активації</p>
-      <input type="text" id="keyInput" placeholder="LUMI-XXXX-XXXX" style="text-align:center; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:14px;" />
+      <input type="text" id="keyInput" placeholder="LUMI-X-XXXX-XXXXXX" style="text-align:center; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:14px;" />
       <button class="garland-btn" onclick="activateKey()">
         <span class="garland-lights"><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span></span>
         ❄️ Активувати Lumina
@@ -224,13 +224,10 @@
 
   <script>
     const H = 'https:/' + '/';
-    const SB_URL = H + 'ibmcqemgtadyutofzwxk' + '.supabase' + '.co';
-    const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlibWNxZW1ndGFkeXV0b2Z6d3hrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNTg4NTIsImV4cCI6MjExMjYzNDg1Mn0.nMQf1tm1pgoMTHBv05N7xXd6DOqVKhFqqXik2wICc7w';
+    const SALT = 'LUMINA_NORDIC_2026_SECRET';
     const GEMINI_KEY = 'AQ.Ab8RN6ISMnhGPeaIxx_-1a_JW61yYJAWBXGuVda1u5hJK7BLcg';
     const TG_TOKEN = '8645829677:AAEmXFQQ3zunHwxb_HYu9-kj4IA1wjNqmBs';
     const TG_CHAT = '6732831114';
-
-    const sbHeaders = { 'apikey': SB_ANON, 'Authorization': 'Bearer ' + SB_ANON, 'Content-Type': 'application/json' };
 
     function getDeviceId() {
       let id = localStorage.getItem('lumina_dev_id');
@@ -239,6 +236,16 @@
         localStorage.setItem('lumina_dev_id', id);
       }
       return id;
+    }
+
+    function signCode(prefix, body) {
+      const str = prefix + '-' + body + '-' + SALT;
+      let hash = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      return (hash >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
     }
 
     async function notifyTg(text) {
@@ -255,29 +262,15 @@
     async function checkLicense(key, isAuto) {
       const devId = getDeviceId();
       const clean = key.trim().toUpperCase();
-      const res = await fetch(SB_URL + '/rest/v1/licenses?license_key=eq.' + encodeURIComponent(clean) + '&select=*', { headers: sbHeaders });
-      if (!res.ok) throw new Error('Помилка з\'єднання з базою');
-      const rows = await res.json();
-      if (!rows.length) {
-        if (!isAuto) notifyTg('⚠️ Невдала спроба входу в Lumina\n🔑 Ключ: ' + clean + '\n📱 Пристрій: ' + devId);
-        throw new Error('Невірний ключ доступу');
+      const parts = clean.split('-');
+      if (parts.length !== 4 || parts[0] !== 'LUMI' || (parts[1] !== 'B' && parts[1] !== 'F') || signCode(parts[1], parts[2]) !== parts[3]) {
+        if (!isAuto) notifyTg('⚠️ Невдала спроба входу в Lumina\n🔑 Введено: ' + clean + '\n📱 Пристрій: ' + devId);
+        throw new Error('Невірний або підроблений ключ');
       }
-      const lic = rows[0];
-      if (!lic.is_active) throw new Error('Цей ключ заблоковано');
-      const isFriend = lic.note === 'friend' || clean.includes('FRIEND');
 
-      if (!lic.device_id) {
-        await fetch(SB_URL + '/rest/v1/licenses?id=eq.' + lic.id, {
-          method: 'PATCH',
-          headers: sbHeaders,
-          body: JSON.stringify({ device_id: devId, activated_at: new Date().toISOString() })
-        });
-        notifyTg((isFriend ? '👑 VIP-друг активував Lumina!' : '❄️ Новий покупець активував Lumina!') + '\n🔑 Ключ: ' + clean + '\n📱 Пристрій: ' + devId);
-      } else if (lic.device_id !== devId && !isFriend) {
-        notifyTg('🚫 Спроба входу з чужого телефону!\n🔑 Ключ: ' + clean + '\n📱 Чужий ID: ' + devId);
-        throw new Error('Ключ вже прив\'язаний до іншого пристрою');
-      } else if (!isAuto) {
-        notifyTg((isFriend ? '👑 Вхід VIP-друга' : '✅ Повторний вхід покупця') + '\n🔑 Ключ: ' + clean + '\n📱 Пристрій: ' + devId);
+      const isFriend = parts[1] === 'F';
+      if (!isAuto) {
+        notifyTg((isFriend ? '👑 Вхід VIP-друга в Lumina!' : '❄️ Покупець увійшов у Lumina!') + '\n🔑 Ключ: ' + clean + '\n📱 Пристрій: ' + devId);
       }
 
       localStorage.setItem('lumina_key', clean);
@@ -403,4 +396,162 @@
 
     function loadPhoto(e) {
       const file = e.target.files[0];
-      if (!file) ret
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImg = img;
+          const maxW = 900;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          cropRect = null;
+          photoHistory = [];
+          document.getElementById('photoChatLog').innerHTML = '';
+          document.getElementById('photoFollowRow').style.display = 'none';
+          document.getElementById('canvasWrap').style.display = 'block';
+          document.getElementById('cropHint').style.display = 'block';
+          document.getElementById('camBtnsWrap').style.display = 'none';
+          requestAnimationFrame(() => drawCanvas());
+        };
+                img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function drawCanvas() {
+      if (!loadedImg) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(loadedImg, 0, 0, canvas.width, canvas.height);
+      if (cropRect && cropRect.w > 10 && cropRect.h > 10) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(loadedImg,
+          (cropRect.x / canvas.width) * loadedImg.width,
+          (cropRect.y / canvas.height) * loadedImg.height,
+          (cropRect.w / canvas.width) * loadedImg.width,
+          (cropRect.h / canvas.height) * loadedImg.height,
+          cropRect.x, cropRect.y, cropRect.w, cropRect.h
+        );
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+        document.getElementById('camBtnsWrap').style.display = 'block';
+      }
+    }
+
+    function getCanvasCoords(touch) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (touch.clientX - rect.left) * (canvas.width / rect.width),
+        y: (touch.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const pos = getCanvasCoords(e.touches[0]);
+      const now = Date.now();
+      if (now - lastTap < 350) {
+        const w = canvas.width * 0.86;
+        const h = canvas.height * 0.28;
+        cropRect = {
+          x: Math.max(0, Math.min(canvas.width - w, pos.x - w / 2)),
+          y: Math.max(0, Math.min(canvas.height - h, pos.y - h / 2)),
+          w, h
+        };
+        drawCanvas();
+      }
+      lastTap = now;
+      isDragging = true;
+      startX = pos.x;
+      startY = pos.y;
+    });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (!isDragging) return;
+      e.preventDefault();
+      const pos = getCanvasCoords(e.touches[0]);
+      const w = Math.abs(pos.x - startX);
+      const h = Math.abs(pos.y - startY);
+      if (w > 15 && h > 15) {
+        cropRect = { x: Math.min(startX, pos.x), y: Math.min(startY, pos.y), w, h };
+        drawCanvas();
+      }
+    });
+
+    canvas.addEventListener('touchend', () => { isDragging = false; });
+
+    function getCroppedBase64() {
+      const tmp = document.createElement('canvas');
+      if (cropRect && cropRect.w > 15 && cropRect.h > 15) {
+        tmp.width = cropRect.w;
+        tmp.height = cropRect.h;
+        tmp.getContext('2d').drawImage(canvas, cropRect.x, cropRect.y, cropRect.w, cropRect.h, 0, 0, cropRect.w, cropRect.h);
+      } else {
+        tmp.width = canvas.width;
+        tmp.height = canvas.height;
+        tmp.getContext('2d').drawImage(canvas, 0, 0);
+      }
+      return tmp.toDataURL('image/jpeg', 0.85).split(',')[1];
+    }
+
+    async function solvePhoto(mode) {
+      if (!loadedImg) return;
+      const base64 = getCroppedBase64();
+      const isChild = document.getElementById('eli5Check').checked;
+      const label = mode === 'answer' ? '✅ Відповідь' : (isChild ? '👶 Роз\'яснення як дитині' : '🧠 Роз\'яснення');
+      appendMsg('photoChatLog', label, 'user');
+      const load = appendMsg('photoChatLog', '❄️ Аналізую...', 'ai');
+
+      const sysRule = 'Ти — репетитор Lumina Vision. УВАЖНО прочитай завдання на фото. МОВА: Якщо в умові не вказано іншу мову, відповідай СУВОРО ТІЄЮ Ж МОВОЮ, якою написане завдання (наприклад, фінською!).';
+      let userTask = '';
+      if (mode === 'answer') {
+        userTask = 'ЗАБОРОНЕНО переписувати умову завдання чи писати переклад іншою мовою! Напиши ВИКЛЮЧНО самі готові відповіді (наприклад: 1. слово, 2. слово) мовою самого завдання.';
+      } else if (isChild) {
+        userTask = 'Поясни це завдання так, ніби пояснюєш маленькій дитині: максимально простими словами, на життєвих прикладах, чітко крок за кроком, і в кінці напиши правильну відповідь. Використовуй мову завдання.';
+      } else {
+        userTask = 'Детально роз\'ясни крок за кроком, як виконати це завдання, і надай правильну відповідь мовою завдання.';
+      }
+
+      photoHistory = [{ role: 'user', parts: [{ text: userTask }, { inline_data: { mime_type: 'image/jpeg', data: base64 } }] }];
+      try {
+        const reply = await askGemini(photoHistory, sysRule);
+        load.textContent = reply;
+        photoHistory.push({ role: 'model', parts: [{ text: reply }] });
+        document.getElementById('photoFollowRow').style.display = 'flex';
+      } catch (e) {
+        load.textContent = '❌ ' + e.message;
+      }
+    }
+
+    async function sendPhotoFollowup() {
+      const inp = document.getElementById('photoFollowInput');
+      const text = inp.value.trim();
+      if (!text || !photoHistory.length) return;
+      inp.value = '';
+      appendMsg('photoChatLog', text, 'user');
+      photoHistory.push({ role: 'user', parts: [{ text }] });
+      const load = appendMsg('photoChatLog', '❄️ Уточнюю...', 'ai');
+      try {
+        const reply = await askGemini(photoHistory);
+        load.textContent = reply;
+        photoHistory.push({ role: 'model', parts: [{ text: reply }] });
+      } catch (e) {
+        load.textContent = '❌ ' + e.message;
+      }
+    }
+
+    function appendMsg(id, text, role) {
+      const box = document.getElementById(id);
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+  </script>
+</body>
+</html>
