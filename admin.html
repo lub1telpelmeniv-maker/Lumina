@@ -32,30 +32,25 @@
   </div>
 
   <div class="wrap" id="adminPanel" style="display:none;">
-    <div class="logo">❄️ LUMINA — ГЕНЕРАТОР ДОСТУПУ</div>
+    <div class="logo">❄️ LUMINA — TELEGRAM GENERATOR</div>
     <div class="card">
-      <button class="btn btn-buyer" onclick="createKey('buyer')">⚡ Згенерувати ключ для ПОКУПЦЯ (1 пристрій)</button>
-      <button class="btn btn-friend" onclick="createKey('friend')">👑 Згенерувати ключ для ДРУГА (VIP режим)</button>
+      <button class="btn btn-buyer" onclick="createKey('B')">⚡ Згенерувати ключ для ПОКУПЦЯ (1 пристрій)</button>
+      <button class="btn btn-friend" onclick="createKey('F')">👑 Згенерувати ключ для ДРУГА (VIP режим)</button>
       <div id="genResult" style="margin-top:8px; text-align:center; font-size:15px; color:var(--gold); font-weight:700;"></div>
     </div>
 
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <span style="font-weight:700;">Останні ключі</span>
-        <button class="copy-mini" onclick="loadKeys()">↻ Оновити</button>
-      </div>
-      <div id="keysList">Завантаження...</div>
+      <div style="font-weight:700; margin-bottom:10px;">Створені на цьому пристрої</div>
+      <div id="keysList" style="color:#94a3b8; font-size:13px;">Натисніть кнопку вище, щоб створити ключ</div>
     </div>
   </div>
 
   <script>
     const ADMIN_SECRET = 'LUMINA-BOSS-2026';
+    const SALT = 'LUMINA_NORDIC_2026_SECRET';
     const H = 'https:/' + '/';
-    const SB_URL = H + 'ibmcqemgtadyutofzwxk' + '.supabase' + '.co';
-    const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlibWNxZW1ndGFkeXV0b2Z6d3hrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNTg4NTIsImV4cCI6MjExMjYzNDg1Mn0.nMQf1tm1pgoMTHBv05N7xXd6DOqVKhFqqXik2wICc7w';
     const TG_TOKEN = '8645829677:AAEmXFQQ3zunHwxb_HYu9-kj4IA1wjNqmBs';
     const TG_CHAT = '6732831114';
-    const sbHeaders = { 'apikey': SB_ANON, 'Authorization': 'Bearer ' + SB_ANON, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
 
     function unlockAdmin() {
       if (document.getElementById('adminPass').value === ADMIN_SECRET) {
@@ -69,53 +64,64 @@
     function showPanel() {
       document.getElementById('adminLock').style.display = 'none';
       document.getElementById('adminPanel').style.display = 'block';
-      loadKeys();
+      renderHistory();
     }
 
     if (localStorage.getItem('lumina_admin') === '1') showPanel();
 
+    function signCode(prefix, body) {
+      const str = prefix + '-' + body + '-' + SALT;
+      let hash = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      return (hash >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
+    }
+
     async function createKey(type) {
-      const rand = Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Math.floor(1000 + Math.random() * 9000);
-      const key = type === 'friend' ? 'LUMI-FRIEND-' + rand : 'LUMI-' + rand;
+      const body = Math.random().toString(36).substring(2, 6).toUpperCase() + Math.floor(10 + Math.random() * 89);
+      const sig = signCode(type, body);
+      const key = 'LUMI-' + type + '-' + body + '-' + sig;
       const resBox = document.getElementById('genResult');
-      resBox.textContent = '⏳ Створюю...';
+      resBox.textContent = '⏳ Надсилаю в Telegram...';
 
       try {
-        const res = await fetch(SB_URL + '/rest/v1/licenses', {
-          method: 'POST',
-          headers: sbHeaders,
-          body: JSON.stringify({ license_key: key, is_active: true, note: type })
-        });
-        if (!res.ok) throw new Error(await res.text());
         await navigator.clipboard.writeText(key);
-        resBox.textContent = '✅ Скопійовано: ' + key;
+      } catch (e) {}
 
+      try {
         const tgUrl = H + 'api.telegram' + '.org/bot' + TG_TOKEN + '/sendMessage';
-        await fetch(tgUrl, {
+        const res = await fetch(tgUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             chat_id: TG_CHAT,
-            text: (type === 'friend' ? '👑 Створено VIP-ключ для друга:\n' : '⚡ Створено одноразовий ключ для покупця:\n') + key
+            text: (type === 'F' ? '👑 НОВИЙ VIP-КЛЮЧ ДЛЯ ДРУГА:\n' : '⚡ НОВИЙ КЛЮЧ ДЛЯ ПОКУПЦЯ:\n') + key + '\n\n(Скопійовано у ваш буфер обміну)'
           })
         });
-        loadKeys();
+        if (!res.ok) throw new Error('Telegram API помилка');
+        resBox.textContent = '✅ Готово і надіслано в ТГ: ' + key;
+
+        const hist = JSON.parse(localStorage.getItem('lumina_keys_hist') || '[]');
+        hist.unshift({ key, type, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+        localStorage.setItem('lumina_keys_hist', JSON.stringify(hist.slice(0, 20)));
+        renderHistory();
       } catch (e) {
         resBox.textContent = '❌ ' + e.message;
       }
     }
 
-    async function loadKeys() {
-      const list = document.getElementById('keysList');
-      const res = await fetch(SB_URL + '/rest/v1/licenses?select=*&order=id.desc&limit=15', { headers: sbHeaders });
-      const rows = await res.json();
-      list.innerHTML = rows.map(r => `
+    function renderHistory() {
+      const hist = JSON.parse(localStorage.getItem('lumina_keys_hist') || '[]');
+      if (!hist.length) return;
+      document.getElementById('keysList').innerHTML = hist.map(r => `
         <div class="key-item">
           <div>
-            <div class="${r.note === 'friend' ? 'tag-friend' : 'tag-buyer'}">${r.note === 'friend' ? '👑 ДРУГ' : '❄️ ПОКУПЕЦЬ'}: ${r.license_key}</div>
-            <div style="color:#94a3b8; font-size:11px;">${r.device_id ? '✅ Активовано (' + r.device_id + ')' : '⏳ Вільний ключ'}</div>
+            <div class="${r.type === 'F' ? 'tag-friend' : 'tag-buyer'}">${r.type === 'F' ? '👑 ДРУГ' : '❄️ ПОКУПЕЦЬ'}: ${r.key}</div>
+            <div style="color:#94a3b8; font-size:11px;">Створено о ${r.time}</div>
           </div>
-          <button class="copy-mini" onclick="navigator.clipboard.writeText('${r.license_key}')">Копіювати</button>
+          <button class="copy-mini" onclick="navigator.clipboard.writeText('${r.key}')">Копіювати</button>
         </div>
       `).join('');
     }
