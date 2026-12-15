@@ -1,0 +1,15 @@
+{
+  "name": "Lumina — Nordic AI",
+  "short_name": "Lumina",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#040812",
+  "theme_color": "#040812",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
