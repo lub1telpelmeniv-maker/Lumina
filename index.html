@@ -227,7 +227,7 @@
     async function askGemini(contents, systemInstruction) {
       const payload = { contents };
       if (systemInstruction) payload.systemInstruction = { parts: [{ text: systemInstruction }] };
-      const gUrl = H + 'generativelanguage' + '.googleapis' + '.com/v1beta/models/gemini-3.5-flash-lite
+      const gUrl = H + 'generativelanguage' + '.googleapis' + '.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
       const res = await fetch(gUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY },
