@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.lub1telpelmeniv_maker.twa",
+    "sha256_cert_fingerprints": ["7B:E7:02:F6:27:50:57:02:85:65:4F:BB:39:53:C8:34:F1:A7:3C:82:F8:AE:D1:41:31:89:7D:7C:DC:7F:43:40"]
+  }
+}]
