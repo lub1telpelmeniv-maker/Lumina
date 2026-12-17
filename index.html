@@ -254,24 +254,37 @@
 
     let pressTimer;
     document.body.addEventListener('touchstart', (e) => {
-      if (['INPUT','TEXTAREA','BUTTON','SELECT'].includes(e.target.tagName)) return;
+      if (e.target.closest('#camModal') || ['INPUT','TEXTAREA','BUTTON','SELECT','CANVAS'].includes(e.target.tagName)) return;
+    
       pressTimer = setTimeout(() => { document.getElementById('coreModal').style.display = 'flex'; }, 900);
     });
     document.body.addEventListener('touchend', () => clearTimeout(pressTimer));
 
-    let coreHistory = [];
-    async function sendCoreMsg() {
-      const inp = document.getElementById('coreInput'), text = inp.value.trim();
-      if (!text) return;
-      inp.value = '';
-      appendMsg('coreChatLog', text, 'user');
-      coreHistory.push({ role: 'user', parts: [{ text }] });
-      const load = appendMsg('coreChatLog', '❄️ Думаю...', 'ai');
-      try {
-        const reply = await askGemini(coreHistory, 'Ти — розумний асистент Lumina AI Core. Відповідай чітко, дружньо та по суті.');
-        load.textContent = reply; coreHistory.push({ role: 'model', parts: [{ text: reply }] });
-      } catch (e) { load.textContent = '❌ ' + e.message; }
+    let coreHistory = JSON.parse(localStorage.getItem('lumina_core_hist') || '[]');
+let coreMemory = localStorage.getItem('lumina_core_mem') || '';
+async function sendCoreMsg() {
+  const inp = document.getElementById('coreInput'), text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  appendMsg('coreChatLog', text, 'user');
+  coreHistory.push({ role: 'user', parts: [{ text }] });
+  const load = appendMsg('coreChatLog', '⏳ Думаю...', 'ai');
+  try {
+    const sys = 'Ти — Lumina AI Core. Пам\'ять минулих розмов: ' + (coreMemory || 'поки порожньо');
+    const reply = await askGemini(coreHistory, sys);
+    load.textContent = reply;
+    coreHistory.push({ role: 'model', parts: [{ text: reply }] });
+    if (coreHistory.length > 10) {
+      const old = coreHistory.splice(0, 6);
+      const sum = await askGemini([{ role: 'user', parts: [{ text: 'Стисло запиши ключові факти для пам\'яті:\n' + coreMemory + '\n' + JSON.stringify(old) }] }], 'Ти архіватор пам\'яті.');
+      coreMemory = sum; localStorage.setItem('lumina_core_mem', coreMemory);
+      const box = document.getElementById('coreChatLog');
+      while (box.children.length > 6) box.removeChild(box.firstChild);
     }
+    localStorage.setItem('lumina_core_hist', JSON.stringify(coreHistory));
+  } catch (e) { load.textContent = '❌ ' + e.message; }
+}
+
 
     const canvas = document.getElementById('photoCanvas'), ctx = canvas.getContext('2d');
     let loadedImg = null, cropRect = null, isDragging = false, startX = 0, startY = 0, lastTap = 0, photoHistory = [];
@@ -372,7 +385,29 @@
         load.textContent = reply; photoHistory.push({ role: 'model', parts: [{ text: reply }] });
       } catch (e) { load.textContent = '❌ ' + e.message; }
     }
-
+async function translatePhotoOverlay() {
+  if (!loadedImg) return;
+  const base64 = getCroppedBase64();
+  const load = appendMsg('photoChatLog', '🌐 Перекладаю текст прямо на фото...', 'ai');
+  try {
+    const prompt = 'Знайди весь текст на зображенні, переклади українською і поверни ТІЛЬКИ чистий JSON масив без markdown: [{"box":[ymin,xmin,ymax,xmax],"text":"переклад"}]. Координати від 0 до 1000.';
+    const raw = await askGemini([{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: base64.split(',')[1] } }] }], 'Ти OCR-перекладач.');
+    const items = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    const rx = (cropRect && cropRect.w > 15) ? cropRect.x : 0, ry = (cropRect && cropRect.h > 15) ? cropRect.y : 0;
+    const rw = (cropRect && cropRect.w > 15) ? cropRect.w : canvas.width, rh = (cropRect && cropRect.h > 15) ? cropRect.h : canvas.height;
+    items.forEach(it => {
+      const [y1, x1, y2, x2] = it.box;
+      const bx = rx + (x1 / 1000) * rw, by = ry + (y1 / 1000) * rh;
+      const bw = ((x2 - x1) / 1000) * rw, bh = Math.max(18, ((y2 - y1) / 1000) * rh);
+      ctx.fillStyle = 'rgba(4, 8, 18, 0.92)'; ctx.fillRect(bx, by, bw, bh);
+      ctx.font = 'bold ' + Math.max(12, Math.min(24, Math.floor(bh * 0.72))) + 'px sans-serif';
+      ctx.fillStyle = '#38bdf8'; ctx.textBaseline = 'middle';
+      ctx.fillText(it.text, bx + 4, by + bh / 2, bw - 6);
+    });
+    load.textContent = '✅ Готово! Текст замінено прямо на фото.';
+  } catch (e) { load.textContent = '❌ Помилка перекладу фото: ' + e.message; }
+    }
+                                                                                
     function appendMsg(id, text, role) {
       const box = document.getElementById(id), div = document.createElement('div');
       div.className = 'msg ' + role; div.textContent = text; box.appendChild(div); box.scrollTop = box.scrollHeight;
